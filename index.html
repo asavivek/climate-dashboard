@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ClimatePulse Pro — Earth's 20 Vital Signs</title>
+<link rel="stylesheet" href="style.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,200;0,300;0,400;0,600;0,800;1,300&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+</head>
+<body>
+
+<!-- ══════════════════════════ THERMOMETER CURSOR ══════════════════════════ -->
+<div id="thermo-cursor" class="thermo-cursor">
+  <svg width="38" height="70" viewBox="0 0 38 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="14" y="2" width="10" height="44" rx="5" fill="rgba(255,255,255,0.15)" stroke="#ff6b35" stroke-width="1.5"/>
+    <rect x="16.5" y="4" width="5" height="38" rx="2.5" fill="url(#thermGrad)" id="mercuryBar"/>
+    <circle cx="19" cy="57" r="10" fill="url(#bulbGrad)" stroke="#ff6b35" stroke-width="1.5"/>
+    <circle cx="19" cy="57" r="6.5" fill="url(#bulbInner)"/>
+    <line x1="24" y1="14" x2="27" y2="14" stroke="#ff6b35" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="24" y1="22" x2="29" y2="22" stroke="#ff6b35" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="24" y1="30" x2="27" y2="30" stroke="#ff6b35" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="24" y1="38" x2="29" y2="38" stroke="#ff6b35" stroke-width="1.5" stroke-linecap="round"/>
+    <defs>
+      <linearGradient id="thermGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ff4d4d"/>
+        <stop offset="100%" stop-color="#ff9500"/>
+      </linearGradient>
+      <radialGradient id="bulbGrad" cx="40%" cy="35%">
+        <stop offset="0%" stop-color="#ff6b35"/>
+        <stop offset="100%" stop-color="#c0392b"/>
+      </radialGradient>
+      <radialGradient id="bulbInner" cx="35%" cy="35%">
+        <stop offset="0%" stop-color="#ff9966" stop-opacity="0.8"/>
+        <stop offset="100%" stop-color="#e74c3c"/>
+      </radialGradient>
+    </defs>
+  </svg>
+</div>
+<div id="cursorRing" class="cursor-ring"></div>
+
+<!-- ══════════════════════════ WEATHER BG SLIDES ══════════════════════════ -->
+<div id="weatherBg" class="weather-bg">
+  <div class="wslide slide-sun active" id="slideSun">
+    <div class="sun-body"></div>
+    <div class="sun-ray sr1"></div><div class="sun-ray sr2"></div><div class="sun-ray sr3"></div>
+    <div class="sun-ray sr4"></div><div class="sun-ray sr5"></div><div class="sun-ray sr6"></div>
+    <div class="sun-ray sr7"></div><div class="sun-ray sr8"></div>
+    <div class="heat-haze hh1"></div><div class="heat-haze hh2"></div><div class="heat-haze hh3"></div>
+  </div>
+  <div class="wslide slide-storm" id="slideStorm">
+    <div class="storm-cloud sc1"></div><div class="storm-cloud sc2"></div><div class="storm-cloud sc3"></div>
+    <div class="lightning l1"></div><div class="lightning l2"></div>
+    <div id="rainWrap" class="rain-wrap"></div>
+  </div>
+  <div class="wslide slide-arctic" id="slideArctic">
+    <div class="snowflake sf1">❄</div><div class="snowflake sf2">❄</div>
+    <div class="snowflake sf3">❅</div><div class="snowflake sf4">❄</div>
+    <div class="snowflake sf5">❅</div><div class="snowflake sf6">❄</div>
+    <div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div>
+  </div>
+  <div class="wslide slide-forest" id="slideForest">
+    <div class="tree t1">🌲</div><div class="tree t2">🌳</div><div class="tree t3">🌲</div>
+    <div class="tree t4">🌴</div><div class="tree t5">🌳</div><div class="tree t6">🌲</div>
+    <div class="mist m1"></div><div class="mist m2"></div>
+  </div>
+</div>
+<div class="slide-dots" id="slideDots">
+  <button class="sdot active" onclick="goSlide(0)">☀</button>
+  <button class="sdot" onclick="goSlide(1)">⛈</button>
+  <button class="sdot" onclick="goSlide(2)">❄</button>
+  <button class="sdot" onclick="goSlide(3)">🌿</button>
+</div>
+
+<!-- ══════════════════════════ PARTICLES ══════════════════════════ -->
+<div id="particles-js"></div>
+
+<!-- ══════════════════════════ LOADING ══════════════════════════ -->
+<div id="loadingScreen" class="loading-screen">
+  <div class="ls-wrap">
+    <div class="ls-globe-ring">
+      <div class="lgr r1"></div><div class="lgr r2"></div><div class="lgr r3"></div>
+      <div class="lgr r4"></div>
+      <span class="ls-earth">🌍</span>
+    </div>
+    <div class="ls-title">CLIMATE<span>PULSE</span> <em>PRO</em></div>
+    <div class="ls-sub">Earth's 20 Vital Signs Dashboard</div>
+    <div class="ls-progress"><div class="ls-prog-bar" id="lsBar"></div></div>
+    <div class="ls-status" id="lsStatus">Initializing...</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ LOGIN MODAL ══════════════════════════ -->
+<div id="loginModal" class="overlay hidden">
+  <div class="auth-card glass">
+    <div class="auth-top">
+      <div class="auth-brand">🌍 Climate<strong>Pulse</strong></div>
+      <button class="close-x" onclick="closeLogin()">✕</button>
+    </div>
+    <div class="auth-tabs">
+      <button class="atab active" id="tLogin" onclick="switchTab('login')">Sign In</button>
+      <button class="atab" id="tReg" onclick="switchTab('register')">Register</button>
+    </div>
+    <div id="loginForm">
+      <div class="afield"><label>Email</label><input type="email" id="lEmail" placeholder="you@example.com"/></div>
+      <div class="afield"><label>Password</label><input type="password" id="lPass" placeholder="••••••••"/></div>
+      <label class="remember"><input type="checkbox" id="remMe"/> Remember me</label>
+      <button class="abtn" onclick="doLogin()">🚀 Sign In</button>
+      <div class="demo-hint">Demo → <b>demo@climate.com</b> / <b>climate123</b></div>
+    </div>
+    <div id="regForm" class="hidden">
+      <div class="afield"><label>Full Name</label><input type="text" id="rName" placeholder="Jane Doe"/></div>
+      <div class="afield"><label>Email</label><input type="email" id="rEmail" placeholder="you@example.com"/></div>
+      <div class="afield"><label>Password</label><input type="password" id="rPass" placeholder="Min 6 characters"/></div>
+      <button class="abtn" onclick="doRegister()">🌱 Create Account</button>
+    </div>
+    <div id="authMsg" class="auth-msg"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ AI CHATBOT ══════════════════════════ -->
+<div id="chatPanel" class="chat-panel hidden">
+  <div class="chat-hdr glass">
+    <div class="chat-avatar">🤖</div>
+    <div><div class="chat-name">ClimateAI</div><div class="chat-online"><span class="online-dot"></span>Online</div></div>
+    <button class="close-x ml-auto" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-body" id="chatBody">
+    <div class="cmsg bot"><div class="cbubble">👋 Hi! I'm ClimateAI. Ask me about any of the 20 climate indicators, global warming, or how to use this dashboard!</div></div>
+  </div>
+  <div class="chat-chips" id="chatChips">
+    <button onclick="chipAsk(this)">What is methane?</button>
+    <button onclick="chipAsk(this)">Arctic sea ice?</button>
+    <button onclick="chipAsk(this)">Ocean pH?</button>
+    <button onclick="chipAsk(this)">How to use map?</button>
+    <button onclick="chipAsk(this)">Worst emitters?</button>
+  </div>
+  <div class="chat-input-row">
+    <input id="chatIn" placeholder="Ask about climate..." onkeydown="if(event.key==='Enter')sendMsg()"/>
+    <button class="send-btn" onclick="sendMsg()">➤</button>
+  </div>
+</div>
+<button class="chat-fab" id="chatFab" onclick="toggleChat()">
+  <span>🤖</span><span class="fab-badge" id="fabBadge">1</span>
+</button>
+
+<!-- ══════════════════════════ GAMES MODAL ══════════════════════════ -->
+<div id="gamesModal" class="overlay hidden">
+  <div class="games-card glass">
+    <div class="games-hdr"><h2>🎮 Climate Games</h2><button class="close-x" onclick="closeGames()">✕</button></div>
+    <div class="games-tabs">
+      <button class="gtab active" onclick="switchGame('quiz')">🧠 Climate Quiz</button>
+      <button class="gtab" onclick="switchGame('sort')">🌡 Temp Sorter</button>
+    </div>
+    <!-- QUIZ -->
+    <div id="gameQuiz" class="gpanel">
+      <div class="quiz-meta">
+        <span>Score <b id="qScore">0</b></span>
+        <span>Q <b id="qNum">—</b>/10</span>
+        <span>⏱ <b id="qTime">—</b>s</span>
+      </div>
+      <div class="quiz-q" id="qQ">Press Start to begin the quiz!</div>
+      <div class="quiz-opts" id="qOpts"></div>
+      <div class="quiz-fb" id="qFb"></div>
+      <div class="game-btns">
+        <button class="gbtn" id="qStart" onclick="startQuiz()">▶ Start Quiz</button>
+        <button class="gbtn alt" onclick="closeGames()">Exit</button>
+      </div>
+    </div>
+    <!-- SORT -->
+    <div id="gameSort" class="gpanel hidden">
+      <div class="quiz-meta">
+        <span>Round <b id="sRound">1</b>/5</span>
+        <span>Points <b id="sScore">0</b></span>
+        <span id="sResult"></span>
+      </div>
+      <p class="sort-instruction">Drag cities → drop into slots: <em>Coldest ← → Hottest</em></p>
+      <div class="sort-chips" id="sortChips"></div>
+      <div class="sort-zone">
+        <div class="sort-zone-lbl">❄ COLDEST &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 🔥 HOTTEST</div>
+        <div class="sort-slots" id="sortSlots"></div>
+      </div>
+      <div class="game-btns">
+        <button class="gbtn" onclick="startSort()">▶ New Round</button>
+        <button class="gbtn alt" onclick="closeGames()">Exit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ MAIN APP ══════════════════════════ -->
+<div id="app" class="app invis">
+
+  <!-- HEADER -->
+  <header class="site-hdr" id="siteHdr">
+    <div class="hdr-in">
+      <div class="brand">
+        <div class="brand-orb"></div>
+        <span class="brand-txt">CLIMATE<strong>PULSE</strong><em>PRO</em></span>
+      </div>
+      <div class="hdr-center">
+        <span class="live-pill"><span class="live-dot-anim"></span>LIVE</span>
+        <span class="hdr-tagline">Earth's 20 Vital Signs</span>
+      </div>
+      <nav class="hdr-nav">
+        <button class="hnav-btn" onclick="showGames()">🎮 Games</button>
+        <button class="hnav-btn" onclick="toggleFS()">⛶ Fullscreen</button>
+        <button class="theme-tog" id="themeTog" onclick="toggleTheme()">🌙</button>
+        <div id="userZone"><button class="hnav-btn signin-btn" onclick="openLogin()">👤 Sign In</button></div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-in">
+      <div class="hero-chip reveal">🌐 GLOBAL CLIMATE INTELLIGENCE — 20 INDICATORS</div>
+      <h1 class="hero-h1 reveal" style="--d:.1s">
+        Monitor Earth's<br/><span class="hero-grad">Vital Signs</span>
+      </h1>
+      <p class="hero-p reveal" style="--d:.22s">Real-time climate data for 15 countries across 20 key atmospheric, oceanic, and terrestrial indicators.</p>
+      <div class="hero-actions reveal" style="--d:.34s">
+        <button class="hbtn prime" onclick="document.querySelector('.controls').scrollIntoView({behavior:'smooth'})">🚀 Explore Data</button>
+        <button class="hbtn ghost" onclick="showGames()">🎮 Play Games</button>
+        <button class="hbtn ghost" onclick="openLogin()">👤 Sign In</button>
+      </div>
+    </div>
+    <div class="hero-globe">
+      <div class="hg-ring hg-r1"></div>
+      <div class="hg-ring hg-r2"></div>
+      <div class="hg-ring hg-r3"></div>
+      <div class="hg-core">🌍</div>
+    </div>
+  </section>
+
+  <!-- 20 INDICATOR CARDS GRID -->
+  <section class="indicators-section">
+    <div class="sec-label">📊 20 CLIMATE INDICATORS</div>
+    <h2 class="sec-title">Select an Indicator to Explore</h2>
+    <div class="ind-grid" id="indGrid">
+      <!-- Populated by JS -->
+    </div>
+  </section>
+
+  <!-- WORLD MAP -->
+  <section class="map-sec">
+    <div class="sec-label">🗺 INTERACTIVE WORLD MAP</div>
+    <h2 class="sec-title">Click a Country to Auto-Select</h2>
+    <div class="map-shell glass">
+      <div id="worldMap"></div>
+      <div class="map-hint-bar">🖱 Click any glowing marker · Zoom with scroll</div>
+    </div>
+  </section>
+
+  <!-- CONTROLS -->
+  <section class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-card glass hover-lift">
+        <div class="ctrl-n">01</div>
+        <div class="ctrl-lbl">SELECT COUNTRY</div>
+        <div class="sel-wrap">
+          <select id="countrySelect" onchange="onCountry()">
+            <option value="">— Choose country —</option>
+            <option value="US">🇺🇸 United States</option>
+            <option value="CN">🇨🇳 China</option>
+            <option value="IN">🇮🇳 India</option>
+            <option value="DE">🇩🇪 Germany</option>
+            <option value="BR">🇧🇷 Brazil</option>
+            <option value="AU">🇦🇺 Australia</option>
+            <option value="GB">🇬🇧 United Kingdom</option>
+            <option value="FR">🇫🇷 France</option>
+            <option value="JP">🇯🇵 Japan</option>
+            <option value="CA">🇨🇦 Canada</option>
+            <option value="ZA">🇿🇦 South Africa</option>
+            <option value="NG">🇳🇬 Nigeria</option>
+            <option value="RU">🇷🇺 Russia</option>
+            <option value="MX">🇲🇽 Mexico</option>
+            <option value="AR">🇦🇷 Argentina</option>
+          </select>
+          <span class="sel-arrow">▾</span>
+        </div>
+      </div>
+      <div class="ctrl-card glass hover-lift">
+        <div class="ctrl-n">02</div>
+        <div class="ctrl-lbl">SELECT INDICATOR</div>
+        <div class="sel-wrap">
+          <select id="indicatorSelect">
+            <option value="">— Choose indicator —</option>
+            <optgroup label="🌡 Temperature">
+              <option value="surface_temp">🌡 Surface Temperature</option>
+              <option value="global_mean_temp">🌐 Global Mean Temperature</option>
+              <option value="sea_surface_temp">🌊 Sea Surface Temperature</option>
+            </optgroup>
+            <optgroup label="💨 Greenhouse Gases">
+              <option value="co2">💨 Atmospheric CO₂</option>
+              <option value="methane">🔥 Methane (CH₄)</option>
+              <option value="nitrous_oxide">☁ Nitrous Oxide (N₂O)</option>
+            </optgroup>
+            <optgroup label="🌊 Ocean & Ice">
+              <option value="sea_level">📏 Sea Level Rise</option>
+              <option value="ocean_heat">🌡 Ocean Heat Content</option>
+              <option value="ocean_ph">🧪 Ocean Acidification (pH)</option>
+              <option value="arctic_ice">🧊 Arctic Sea Ice Extent</option>
+              <option value="antarctic_ice">🏔 Antarctic Ice Mass</option>
+              <option value="glacier">⛰ Glacier Mass Balance</option>
+            </optgroup>
+            <optgroup label="☁ Atmosphere">
+              <option value="rainfall">🌧 Rainfall / Precipitation</option>
+              <option value="humidity">💧 Humidity Levels</option>
+              <option value="solar_radiation">☀ Solar Radiation</option>
+              <option value="wind">🌬 Wind Patterns</option>
+            </optgroup>
+            <optgroup label="🌿 Land & Extremes">
+              <option value="snow_cover">❄ Snow Cover Extent</option>
+              <option value="drought">🏜 Drought Frequency</option>
+              <option value="extreme_weather">⛈ Extreme Weather Events</option>
+              <option value="vegetation">🌿 Vegetation / Forest Cover</option>
+            </optgroup>
+          </select>
+          <span class="sel-arrow">▾</span>
+        </div>
+      </div>
+      <div class="ctrl-card glass">
+        <div class="ctrl-n">03</div>
+        <div class="ctrl-lbl">FETCH DATA</div>
+        <button class="fetch-btn" id="fetchBtn" onclick="fetchData()">
+          <span id="btnTxt">RUN QUERY</span>
+          <span id="btnIco">→</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOADER -->
+  <div id="dataLoader" class="data-loader hidden">
+    <div class="dl-inner glass">
+      <span class="dl-spin">🌍</span>
+      <span>Loading climate data<span class="dots-anim">...</span></span>
+    </div>
+  </div>
+
+  <!-- STATUS -->
+  <div id="statusBar" class="status-bar hidden"></div>
+
+  <!-- RESULTS -->
+  <section id="results" class="results hidden">
+    <div class="stats-row" id="statsRow"></div>
+    <div class="chart-card glass">
+      <div class="chart-top">
+        <div>
+          <div class="chart-eyebrow">VISUALIZATION</div>
+          <h2 class="chart-title" id="chartTitle">—</h2>
+        </div>
+        <div class="chart-type-row">
+          <button class="ctbtn active" data-t="line" onclick="switchChart('line')">LINE</button>
+          <button class="ctbtn" data-t="bar" onclick="switchChart('bar')">BAR</button>
+          <button class="ctbtn" data-t="radar" onclick="switchChart('radar')">RADAR</button>
+        </div>
+      </div>
+      <div class="chart-area"><canvas id="mainChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- INFO SECTION -->
+  <section class="info-sec">
+    <div class="sec-label">ℹ DATA SOURCES</div>
+    <h2 class="sec-title">Open Climate Data APIs</h2>
+    <div class="info-row">
+      <div class="icard glass hover-lift"><span class="iico">🛰</span><h3>Open-Meteo API</h3><p>Temperature, rainfall, humidity, solar radiation, wind — free ERA5 reanalysis data with no API key needed.</p><span class="ibadge cyan-b">Free · No Key</span></div>
+      <div class="icard glass hover-lift"><span class="iico">🏦</span><h3>World Bank Open Data</h3><p>CO₂ per capita, forest coverage, extreme weather frequency across 15 countries for the past decade.</p><span class="ibadge teal-b">Free · Open</span></div>
+      <div class="icard glass hover-lift"><span class="iico">🧊</span><h3>NSIDC Ice Data</h3><p>Arctic/Antarctic sea ice extent, glacier mass balance, snow cover — sourced from satellite observations.</p><span class="ibadge amber-b">Satellite</span></div>
+      <div class="icard glass hover-lift"><span class="iico">🌊</span><h3>NOAA Ocean Data</h3><p>Sea surface temperature, ocean heat content, sea level rise, and ocean pH measurements worldwide.</p><span class="ibadge rose-b">NOAA</span></div>
+      <div class="icard glass hover-lift"><span class="iico">⚡</span><h3>Haskell Backend</h3><p>Type-safe REST API built with Scotty framework. Fetches live data from open APIs and returns clean JSON.</p><span class="ibadge violet-b">Scotty</span></div>
+      <div class="icard glass hover-lift"><span class="iico">🤖</span><h3>ClimateAI Bot</h3><p>Built-in AI assistant that answers questions about all 20 climate indicators and how to use the dashboard.</p><span class="ibadge lime-b">AI Powered</span></div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="site-footer glass">
+    <div class="ft-in">
+      <div class="ft-brand">CLIMATE<strong>PULSE</strong><em>PRO</em></div>
+      <div class="ft-links">Open-Meteo · World Bank · NOAA · NSIDC · Haskell Scotty · Leaflet.js · Chart.js · Particles.js</div>
+      <div class="ft-copy">© 2025 ClimatePulse Pro · 20 Climate Indicators · 15 Countries · No API Keys Required</div>
+    </div>
+  </footer>
+
+</div><!-- /app -->
+<script src="script.js"></script>
+</body>
+</html>
